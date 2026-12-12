@@ -10,22 +10,25 @@ import {
   HttpCode,
   NotFoundException,
   BadRequestException,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiOperation, ApiConsumes, ApiBody, ApiOkResponse } from '@nestjs/swagger';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { Response } from 'express';
-import { diskStorage } from 'multer';
 import * as fs from 'fs';
 import * as path from 'path';
 import { randomUUID } from 'crypto';
+import { diskUploadOptions } from '../common/upload-options';
 import { VideoValidationPipe } from './pipes/video-validation.pipe';
 import { ConvertVideoDto } from './dto/convert-video.dto';
-import { VideoInputFormat, VideoOutputFormat, VIDEO_MIME_TYPES } from './enums/video-format.enum';
+import { VideoInputFormat, VideoOutputFormat, VIDEO_MIME_TYPES, MAX_VIDEO_SIZE } from './enums/video-format.enum';
 import { StorageService } from './storage/storage.service';
 import { VideoService } from './video.service';
 import { VIDEO_QUEUE } from './video.processor';
+
+const UPLOAD_DIR = path.join(process.cwd(), 'tmp', 'video');
 
 @Controller('video')
 export class VideoController {
@@ -47,12 +50,10 @@ export class VideoController {
   @Post('convert')
   @HttpCode(202)
   @UseInterceptors(
-    FileInterceptor('file', {
-      storage: diskStorage({
-        destination: path.join(process.cwd(), 'tmp', 'video'),
-        filename: (_req, file, cb) => cb(null, `${randomUUID()}-input${path.extname(file.originalname)}`),
-      }),
-    }),
+    FileInterceptor(
+      'file',
+      diskUploadOptions(UPLOAD_DIR, 'input', MAX_VIDEO_SIZE),
+    ),
   )
   @ApiOperation({ summary: 'Submit video conversion job' })
   @ApiConsumes('multipart/form-data')
@@ -85,7 +86,7 @@ export class VideoController {
       startTime: dto.startTime,
       endTime: dto.endTime,
       originalName: file.originalname,
-    });
+    }, { jobId: randomUUID() });
 
     return { jobId: job.id, status: 'pending' };
   }
@@ -93,12 +94,10 @@ export class VideoController {
   @Post('metadata')
   @HttpCode(200)
   @UseInterceptors(
-    FileInterceptor('file', {
-      storage: diskStorage({
-        destination: path.join(process.cwd(), 'tmp', 'video'),
-        filename: (_req, file, cb) => cb(null, `${randomUUID()}-meta${path.extname(file.originalname)}`),
-      }),
-    }),
+    FileInterceptor(
+      'file',
+      diskUploadOptions(UPLOAD_DIR, 'meta', MAX_VIDEO_SIZE),
+    ),
   )
   @ApiOperation({ summary: 'Get video metadata' })
   @ApiConsumes('multipart/form-data')
@@ -138,7 +137,7 @@ export class VideoController {
 
   @Get('jobs/:id')
   @ApiOperation({ summary: 'Get video conversion job status' })
-  async getJobStatus(@Param('id') id: string) {
+  async getJobStatus(@Param('id', ParseUUIDPipe) id: string) {
     const job = await this.videoQueue.getJob(id);
     if (!job) throw new NotFoundException('Job not found');
 
@@ -156,7 +155,7 @@ export class VideoController {
   @Get('jobs/:id/download')
   @ApiOperation({ summary: 'Download converted video' })
   @ApiOkResponse({ description: 'Converted video file' })
-  async download(@Param('id') id: string, @Res() res: Response) {
+  async download(@Param('id', ParseUUIDPipe) id: string, @Res() res: Response) {
     const job = await this.videoQueue.getJob(id);
     if (!job) throw new NotFoundException('Job not found');
 
@@ -178,10 +177,9 @@ export class VideoController {
     };
     const contentType = audioMimes[targetFormat]
       ?? (targetFormat === 'gif' ? 'image/gif' : `video/${targetFormat}`);
-    res.set({
-      'Content-Type': contentType,
-      'Content-Disposition': `attachment; filename="${baseName}.${targetFormat}"`,
-    });
+    // res.attachment() encodes non-ASCII names per RFC 6266 (filename*=UTF-8'')
+    res.attachment(`${baseName}.${targetFormat}`);
+    res.type(contentType);
 
     const stream = fs.createReadStream(outputPath);
     stream.pipe(res);

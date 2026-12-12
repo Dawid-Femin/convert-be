@@ -10,22 +10,25 @@ import {
   HttpCode,
   NotFoundException,
   BadRequestException,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiOperation, ApiConsumes, ApiBody, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { Response } from 'express';
-import { diskStorage } from 'multer';
 import * as fs from 'fs';
 import * as path from 'path';
 import { randomUUID } from 'crypto';
+import { diskUploadOptions } from '../common/upload-options';
 import { AudioValidationPipe } from './pipes/audio-validation.pipe';
 import { ConvertAudioDto } from './dto/convert-audio.dto';
-import { AudioInputFormat, AudioOutputFormat, AUDIO_MIME_TYPES } from './enums/audio-format.enum';
+import { AudioInputFormat, AudioOutputFormat, AUDIO_MIME_TYPES, MAX_AUDIO_SIZE } from './enums/audio-format.enum';
 import { AudioStorageService } from './storage/audio-storage.service';
 import { AudioService } from './audio.service';
 import { AUDIO_QUEUE } from './audio.processor';
+
+const UPLOAD_DIR = path.join(process.cwd(), 'tmp', 'audio');
 
 @ApiTags('Audio Conversion')
 @Controller('audio')
@@ -48,12 +51,10 @@ export class AudioController {
   @Post('convert')
   @HttpCode(202)
   @UseInterceptors(
-    FileInterceptor('file', {
-      storage: diskStorage({
-        destination: path.join(process.cwd(), 'tmp', 'audio'),
-        filename: (_req, file, cb) => cb(null, `${randomUUID()}-input${path.extname(file.originalname)}`),
-      }),
-    }),
+    FileInterceptor(
+      'file',
+      diskUploadOptions(UPLOAD_DIR, 'input', MAX_AUDIO_SIZE),
+    ),
   )
   @ApiOperation({ summary: 'Submit audio conversion job' })
   @ApiConsumes('multipart/form-data')
@@ -80,7 +81,7 @@ export class AudioController {
       targetFormat: dto.targetFormat,
       bitrate: dto.bitrate,
       originalName: file.originalname,
-    });
+    }, { jobId: randomUUID() });
 
     return { jobId: job.id, status: 'pending' };
   }
@@ -88,12 +89,10 @@ export class AudioController {
   @Post('metadata')
   @HttpCode(200)
   @UseInterceptors(
-    FileInterceptor('file', {
-      storage: diskStorage({
-        destination: path.join(process.cwd(), 'tmp', 'audio'),
-        filename: (_req, file, cb) => cb(null, `${randomUUID()}-meta${path.extname(file.originalname)}`),
-      }),
-    }),
+    FileInterceptor(
+      'file',
+      diskUploadOptions(UPLOAD_DIR, 'meta', MAX_AUDIO_SIZE),
+    ),
   )
   @ApiOperation({ summary: 'Get audio metadata' })
   @ApiConsumes('multipart/form-data')
@@ -129,7 +128,7 @@ export class AudioController {
 
   @Get('jobs/:id')
   @ApiOperation({ summary: 'Get audio conversion job status' })
-  async getJobStatus(@Param('id') id: string) {
+  async getJobStatus(@Param('id', ParseUUIDPipe) id: string) {
     const job = await this.audioQueue.getJob(id);
     if (!job) throw new NotFoundException('Job not found');
 
@@ -147,7 +146,7 @@ export class AudioController {
   @Get('jobs/:id/download')
   @ApiOperation({ summary: 'Download converted audio' })
   @ApiOkResponse({ description: 'Converted audio file' })
-  async download(@Param('id') id: string, @Res() res: Response) {
+  async download(@Param('id', ParseUUIDPipe) id: string, @Res() res: Response) {
     const job = await this.audioQueue.getJob(id);
     if (!job) throw new NotFoundException('Job not found');
 
@@ -173,10 +172,9 @@ export class AudioController {
       opus: 'audio/opus',
     };
 
-    res.set({
-      'Content-Type': mimeMap[targetFormat] ?? 'audio/mpeg',
-      'Content-Disposition': `attachment; filename="${baseName}.${targetFormat}"`,
-    });
+    // res.attachment() encodes non-ASCII names per RFC 6266 (filename*=UTF-8'')
+    res.attachment(`${baseName}.${targetFormat}`);
+    res.type(mimeMap[targetFormat] ?? 'audio/mpeg');
 
     fs.createReadStream(outputPath).pipe(res);
   }

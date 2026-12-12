@@ -17,10 +17,16 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Response } from 'express';
+import * as path from 'path';
 import { ImageService } from './image.service';
 import { ConvertImageDto } from './dto/convert-image.dto';
 import { CompressImageDto } from './dto/compress-image.dto';
-import { InputFormat, OutputFormat } from './enums/image-format.enum';
+import {
+  InputFormat,
+  MAX_IMAGE_SIZE,
+  OutputFormat,
+} from './enums/image-format.enum';
+import { memoryUploadOptions } from '../common/upload-options';
 import { FileValidationPipe } from './pipes/file-validation.pipe';
 
 @ApiTags('Image Conversion')
@@ -39,7 +45,7 @@ export class ImageController {
 
   @Post('convert')
   @HttpCode(200)
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', memoryUploadOptions(MAX_IMAGE_SIZE)))
   @ApiOperation({ summary: 'Convert an image to a different format' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -61,17 +67,15 @@ export class ImageController {
   ) {
     const buffer = await this.imageService.convert(file, dto.targetFormat, dto.quality);
 
-    res.set({
-      'Content-Type': `image/${dto.targetFormat}`,
-      'Content-Disposition': `attachment; filename="converted.${dto.targetFormat}"`,
-    });
+    res.attachment(`${path.parse(file.originalname).name}.${dto.targetFormat}`);
+    res.type(`image/${dto.targetFormat}`);
 
     res.send(buffer);
   }
 
   @Post('metadata')
   @HttpCode(200)
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', memoryUploadOptions(MAX_IMAGE_SIZE)))
   @ApiOperation({ summary: 'Get image metadata' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -91,7 +95,7 @@ export class ImageController {
 
   @Post('compress')
   @HttpCode(200)
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', memoryUploadOptions(MAX_IMAGE_SIZE)))
   @ApiOperation({ summary: 'Compress an image without changing format' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -113,10 +117,8 @@ export class ImageController {
   ) {
     const { buffer, format } = await this.imageService.compress(file, dto.quality, dto.palette);
 
-    res.set({
-      'Content-Type': `image/${format}`,
-      'Content-Disposition': `attachment; filename="compressed.${format}"`,
-    });
+    res.attachment(`${path.parse(file.originalname).name}.${format}`);
+    res.type(`image/${format}`);
 
     res.send(buffer);
   }
