@@ -1,10 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import * as ffmpeg from 'fluent-ffmpeg';
-import * as ffmpegInstaller from '@ffmpeg-installer/ffmpeg';
+import '../common/ffmpeg-paths';
 import { VideoOutputFormat } from './enums/video-format.enum';
 import { timeToSeconds } from './dto/time.validators';
-
-ffmpeg.setFfmpegPath(ffmpegInstaller.path);
 
 export interface ConvertOptions {
   inputPath: string;

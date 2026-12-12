@@ -1,9 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import * as ffmpeg from 'fluent-ffmpeg';
-import * as ffmpegInstaller from '@ffmpeg-installer/ffmpeg';
+import '../common/ffmpeg-paths';
 import { AudioOutputFormat } from './enums/audio-format.enum';
-
-ffmpeg.setFfmpegPath(ffmpegInstaller.path);
 
 export interface AudioConvertOptions {
   inputPath: string;
