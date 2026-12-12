@@ -50,6 +50,12 @@ export class VideoService {
 
         if (options.quality !== undefined) {
           command = command.outputOptions([`-crf`, `${options.quality}`]);
+          // libvpx-vp9 treats -crf as a quality cap under its default target
+          // bitrate unless -b:v 0 selects constant-quality mode, so without
+          // it every CRF value produced the same output.
+          if (options.targetFormat === VideoOutputFormat.WEBM) {
+            command = command.outputOptions(['-b:v', '0']);
+          }
         }
       }
 
