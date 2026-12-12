@@ -20,7 +20,12 @@ import { Response } from 'express';
 import { ImageService } from './image.service';
 import { ConvertImageDto } from './dto/convert-image.dto';
 import { CompressImageDto } from './dto/compress-image.dto';
-import { InputFormat, OutputFormat } from './enums/image-format.enum';
+import {
+  InputFormat,
+  MAX_IMAGE_SIZE,
+  OutputFormat,
+} from './enums/image-format.enum';
+import { memoryUploadOptions } from '../common/upload-options';
 import { FileValidationPipe } from './pipes/file-validation.pipe';
 
 @ApiTags('Image Conversion')
@@ -39,7 +44,7 @@ export class ImageController {
 
   @Post('convert')
   @HttpCode(200)
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', memoryUploadOptions(MAX_IMAGE_SIZE)))
   @ApiOperation({ summary: 'Convert an image to a different format' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -71,7 +76,7 @@ export class ImageController {
 
   @Post('metadata')
   @HttpCode(200)
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', memoryUploadOptions(MAX_IMAGE_SIZE)))
   @ApiOperation({ summary: 'Get image metadata' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -91,7 +96,7 @@ export class ImageController {
 
   @Post('compress')
   @HttpCode(200)
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', memoryUploadOptions(MAX_IMAGE_SIZE)))
   @ApiOperation({ summary: 'Compress an image without changing format' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({

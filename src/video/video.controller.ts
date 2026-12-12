@@ -17,16 +17,18 @@ import { ApiOperation, ApiConsumes, ApiBody, ApiOkResponse } from '@nestjs/swagg
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { Response } from 'express';
-import { diskStorage } from 'multer';
 import * as fs from 'fs';
 import * as path from 'path';
 import { randomUUID } from 'crypto';
+import { diskUploadOptions } from '../common/upload-options';
 import { VideoValidationPipe } from './pipes/video-validation.pipe';
 import { ConvertVideoDto } from './dto/convert-video.dto';
-import { VideoInputFormat, VideoOutputFormat, VIDEO_MIME_TYPES } from './enums/video-format.enum';
+import { VideoInputFormat, VideoOutputFormat, VIDEO_MIME_TYPES, MAX_VIDEO_SIZE } from './enums/video-format.enum';
 import { StorageService } from './storage/storage.service';
 import { VideoService } from './video.service';
 import { VIDEO_QUEUE } from './video.processor';
+
+const UPLOAD_DIR = path.join(process.cwd(), 'tmp', 'video');
 
 @Controller('video')
 export class VideoController {
@@ -48,12 +50,10 @@ export class VideoController {
   @Post('convert')
   @HttpCode(202)
   @UseInterceptors(
-    FileInterceptor('file', {
-      storage: diskStorage({
-        destination: path.join(process.cwd(), 'tmp', 'video'),
-        filename: (_req, file, cb) => cb(null, `${randomUUID()}-input${path.extname(file.originalname)}`),
-      }),
-    }),
+    FileInterceptor(
+      'file',
+      diskUploadOptions(UPLOAD_DIR, 'input', MAX_VIDEO_SIZE),
+    ),
   )
   @ApiOperation({ summary: 'Submit video conversion job' })
   @ApiConsumes('multipart/form-data')
@@ -94,12 +94,10 @@ export class VideoController {
   @Post('metadata')
   @HttpCode(200)
   @UseInterceptors(
-    FileInterceptor('file', {
-      storage: diskStorage({
-        destination: path.join(process.cwd(), 'tmp', 'video'),
-        filename: (_req, file, cb) => cb(null, `${randomUUID()}-meta${path.extname(file.originalname)}`),
-      }),
-    }),
+    FileInterceptor(
+      'file',
+      diskUploadOptions(UPLOAD_DIR, 'meta', MAX_VIDEO_SIZE),
+    ),
   )
   @ApiOperation({ summary: 'Get video metadata' })
   @ApiConsumes('multipart/form-data')
