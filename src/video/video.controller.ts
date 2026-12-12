@@ -23,17 +23,18 @@ import { randomUUID } from 'crypto';
 import { diskUploadOptions } from '../common/upload-options';
 import { VideoValidationPipe } from './pipes/video-validation.pipe';
 import { ConvertVideoDto } from './dto/convert-video.dto';
-import { VideoInputFormat, VideoOutputFormat, VIDEO_MIME_TYPES, MAX_VIDEO_SIZE } from './enums/video-format.enum';
+import { VideoInputFormat, VideoOutputFormat, MAX_VIDEO_SIZE } from './enums/video-format.enum';
 import { StorageService } from './storage/storage.service';
 import { VideoService } from './video.service';
 import { VIDEO_QUEUE } from './video.processor';
+import { VideoJobData } from './job/video-job-data';
 
 const UPLOAD_DIR = path.join(process.cwd(), 'tmp', 'video');
 
 @Controller('video')
 export class VideoController {
   constructor(
-    @InjectQueue(VIDEO_QUEUE) private readonly videoQueue: Queue,
+    @InjectQueue(VIDEO_QUEUE) private readonly videoQueue: Queue<VideoJobData>,
     private readonly storageService: StorageService,
     private readonly videoService: VideoService,
   ) {}
@@ -176,7 +177,7 @@ export class VideoController {
       aac: 'audio/aac', ogg: 'audio/ogg',
     };
     const contentType = audioMimes[targetFormat]
-      ?? (targetFormat === 'gif' ? 'image/gif' : `video/${targetFormat}`);
+      ?? (targetFormat === VideoOutputFormat.GIF ? 'image/gif' : `video/${targetFormat}`);
     // res.attachment() encodes non-ASCII names per RFC 6266 (filename*=UTF-8'')
     res.attachment(`${baseName}.${targetFormat}`);
     res.type(contentType);
