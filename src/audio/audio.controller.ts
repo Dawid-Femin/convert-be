@@ -172,10 +172,9 @@ export class AudioController {
       opus: 'audio/opus',
     };
 
-    res.set({
-      'Content-Type': mimeMap[targetFormat] ?? 'audio/mpeg',
-      'Content-Disposition': `attachment; filename="${baseName}.${targetFormat}"`,
-    });
+    // res.attachment() encodes non-ASCII names per RFC 6266 (filename*=UTF-8'')
+    res.attachment(`${baseName}.${targetFormat}`);
+    res.type(mimeMap[targetFormat] ?? 'audio/mpeg');
 
     fs.createReadStream(outputPath).pipe(res);
   }

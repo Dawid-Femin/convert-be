@@ -177,10 +177,9 @@ export class VideoController {
     };
     const contentType = audioMimes[targetFormat]
       ?? (targetFormat === 'gif' ? 'image/gif' : `video/${targetFormat}`);
-    res.set({
-      'Content-Type': contentType,
-      'Content-Disposition': `attachment; filename="${baseName}.${targetFormat}"`,
-    });
+    // res.attachment() encodes non-ASCII names per RFC 6266 (filename*=UTF-8'')
+    res.attachment(`${baseName}.${targetFormat}`);
+    res.type(contentType);
 
     const stream = fs.createReadStream(outputPath);
     stream.pipe(res);
