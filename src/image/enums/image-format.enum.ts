@@ -17,6 +17,8 @@ export enum OutputFormat {
   TIFF = 'tiff',
 }
 
+export const MAX_IMAGE_SIZE = 20 * 1024 * 1024; // 20MB
+
 export const INPUT_MIME_TYPES: Record<string, InputFormat> = {
   'image/jpeg': InputFormat.JPEG,
   'image/png': InputFormat.PNG,

@@ -17,16 +17,18 @@ import { ApiOperation, ApiConsumes, ApiBody, ApiOkResponse, ApiTags } from '@nes
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { Response } from 'express';
-import { diskStorage } from 'multer';
 import * as fs from 'fs';
 import * as path from 'path';
 import { randomUUID } from 'crypto';
+import { diskUploadOptions } from '../common/upload-options';
 import { AudioValidationPipe } from './pipes/audio-validation.pipe';
 import { ConvertAudioDto } from './dto/convert-audio.dto';
-import { AudioInputFormat, AudioOutputFormat, AUDIO_MIME_TYPES } from './enums/audio-format.enum';
+import { AudioInputFormat, AudioOutputFormat, AUDIO_MIME_TYPES, MAX_AUDIO_SIZE } from './enums/audio-format.enum';
 import { AudioStorageService } from './storage/audio-storage.service';
 import { AudioService } from './audio.service';
 import { AUDIO_QUEUE } from './audio.processor';
+
+const UPLOAD_DIR = path.join(process.cwd(), 'tmp', 'audio');
 
 @ApiTags('Audio Conversion')
 @Controller('audio')
@@ -49,12 +51,10 @@ export class AudioController {
   @Post('convert')
   @HttpCode(202)
   @UseInterceptors(
-    FileInterceptor('file', {
-      storage: diskStorage({
-        destination: path.join(process.cwd(), 'tmp', 'audio'),
-        filename: (_req, file, cb) => cb(null, `${randomUUID()}-input${path.extname(file.originalname)}`),
-      }),
-    }),
+    FileInterceptor(
+      'file',
+      diskUploadOptions(UPLOAD_DIR, 'input', MAX_AUDIO_SIZE),
+    ),
   )
   @ApiOperation({ summary: 'Submit audio conversion job' })
   @ApiConsumes('multipart/form-data')
@@ -89,12 +89,10 @@ export class AudioController {
   @Post('metadata')
   @HttpCode(200)
   @UseInterceptors(
-    FileInterceptor('file', {
-      storage: diskStorage({
-        destination: path.join(process.cwd(), 'tmp', 'audio'),
-        filename: (_req, file, cb) => cb(null, `${randomUUID()}-meta${path.extname(file.originalname)}`),
-      }),
-    }),
+    FileInterceptor(
+      'file',
+      diskUploadOptions(UPLOAD_DIR, 'meta', MAX_AUDIO_SIZE),
+    ),
   )
   @ApiOperation({ summary: 'Get audio metadata' })
   @ApiConsumes('multipart/form-data')
