@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import * as ffmpeg from 'fluent-ffmpeg';
 import * as ffmpegInstaller from '@ffmpeg-installer/ffmpeg';
 import { VideoOutputFormat } from './enums/video-format.enum';
+import { timeToSeconds } from './dto/time.validators';
 
 ffmpeg.setFfmpegPath(ffmpegInstaller.path);
 
@@ -21,21 +22,41 @@ export interface ExtractAudioOptions {
   outputPath: string;
   format: string;
   bitrate?: number;
+  startTime?: string;
+  endTime?: string;
   onProgress?: (percent: number) => void;
 }
 
 @Injectable()
 export class VideoService {
+  /**
+   * Trims to [startTime, endTime). startTime is an input seek (-ss before
+   * -i), which resets output timestamps to 0, so the end is applied as a
+   * duration (-t end - start) rather than -to, which would then mean
+   * "endTime seconds of output".
+   */
+  private applyTrim(
+    command: ffmpeg.FfmpegCommand,
+    startTime?: string,
+    endTime?: string,
+  ): ffmpeg.FfmpegCommand {
+    if (startTime) {
+      command = command.seekInput(startTime);
+    }
+    if (endTime) {
+      const start = startTime ? timeToSeconds(startTime) : 0;
+      command = command.duration(timeToSeconds(endTime) - start);
+    }
+    return command;
+  }
+
   convert(options: ConvertOptions): Promise<void> {
     return new Promise((resolve, reject) => {
-      let command = ffmpeg(options.inputPath);
-
-      if (options.startTime) {
-        command = command.setStartTime(options.startTime);
-      }
-      if (options.endTime) {
-        command = command.outputOptions(['-to', options.endTime]);
-      }
+      let command = this.applyTrim(
+        ffmpeg(options.inputPath),
+        options.startTime,
+        options.endTime,
+      );
 
       if (options.targetFormat === VideoOutputFormat.GIF) {
         command = command.outputOptions(['-vf', 'fps=10,scale=480:-1:flags=lanczos']);
@@ -76,7 +97,11 @@ export class VideoService {
 
   extractAudio(options: ExtractAudioOptions): Promise<void> {
     return new Promise((resolve, reject) => {
-      let command = ffmpeg(options.inputPath).noVideo();
+      let command = this.applyTrim(
+        ffmpeg(options.inputPath),
+        options.startTime,
+        options.endTime,
+      ).noVideo();
 
       const codecMap: Record<string, string> = {
         mp3: 'libmp3lame',

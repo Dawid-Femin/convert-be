@@ -26,6 +26,8 @@ export class VideoProcessor extends WorkerHost {
           outputPath,
           format: targetFormat,
           bitrate,
+          startTime,
+          endTime,
           onProgress: async (percent) => {
             await job.updateProgress(percent);
           },
