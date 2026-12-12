@@ -1,4 +1,5 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
+import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { VideoService } from './video.service';
 import { StorageService } from './storage/storage.service';
@@ -9,6 +10,8 @@ export const VIDEO_QUEUE = 'video-conversion';
 
 @Processor(VIDEO_QUEUE, { concurrency: 2 })
 export class VideoProcessor extends WorkerHost {
+  private readonly logger = new Logger(VideoProcessor.name);
+
   constructor(
     private readonly videoService: VideoService,
     private readonly storageService: StorageService,
@@ -27,6 +30,7 @@ export class VideoProcessor extends WorkerHost {
       endTime,
     } = job.data;
     const isAudio = AUDIO_OUTPUT_FORMATS.includes(targetFormat);
+    const onProgress = this.progressReporter(job);
 
     try {
       if (isAudio) {
@@ -36,9 +40,7 @@ export class VideoProcessor extends WorkerHost {
           format: targetFormat,
           startTime,
           endTime,
-          onProgress: async (percent) => {
-            await job.updateProgress(percent);
-          },
+          onProgress,
         });
       } else {
         await this.videoService.convert({
@@ -49,9 +51,7 @@ export class VideoProcessor extends WorkerHost {
           resolution,
           startTime,
           endTime,
-          onProgress: async (percent) => {
-            await job.updateProgress(percent);
-          },
+          onProgress,
         });
       }
     } catch (error) {
@@ -60,5 +60,20 @@ export class VideoProcessor extends WorkerHost {
     } finally {
       this.storageService.removeFile(inputPath);
     }
+  }
+
+  /**
+   * Progress is informational: a failed Redis write must not fail the job.
+   * fluent-ffmpeg ignores the callback's return value, so an un-caught
+   * rejection here would be unhandled and crash the whole process.
+   */
+  private progressReporter(job: Job<VideoJobData>) {
+    return (percent: number) => {
+      job.updateProgress(percent).catch((error: unknown) => {
+        this.logger.warn(
+          `Could not update progress of job ${job.id}: ${String(error)}`,
+        );
+      });
+    };
   }
 }

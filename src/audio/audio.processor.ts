@@ -1,4 +1,5 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
+import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { AudioService } from './audio.service';
 import { AudioStorageService } from './storage/audio-storage.service';
@@ -8,6 +9,8 @@ export const AUDIO_QUEUE = 'audio-conversion';
 
 @Processor(AUDIO_QUEUE, { concurrency: 3 })
 export class AudioProcessor extends WorkerHost {
+  private readonly logger = new Logger(AudioProcessor.name);
+
   constructor(
     private readonly audioService: AudioService,
     private readonly storageService: AudioStorageService,
@@ -24,9 +27,7 @@ export class AudioProcessor extends WorkerHost {
         outputPath,
         targetFormat,
         bitrate,
-        onProgress: async (percent) => {
-          await job.updateProgress(percent);
-        },
+        onProgress: this.progressReporter(job),
       });
     } catch (error) {
       this.storageService.removeFile(outputPath);
@@ -34,5 +35,20 @@ export class AudioProcessor extends WorkerHost {
     } finally {
       this.storageService.removeFile(inputPath);
     }
+  }
+
+  /**
+   * Progress is informational: a failed Redis write must not fail the job.
+   * fluent-ffmpeg ignores the callback's return value, so an un-caught
+   * rejection here would be unhandled and crash the whole process.
+   */
+  private progressReporter(job: Job<AudioJobData>) {
+    return (percent: number) => {
+      job.updateProgress(percent).catch((error: unknown) => {
+        this.logger.warn(
+          `Could not update progress of job ${job.id}: ${String(error)}`,
+        );
+      });
+    };
   }
 }
