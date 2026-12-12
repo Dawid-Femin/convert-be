@@ -1,5 +1,4 @@
 import { PipeTransform, BadRequestException } from '@nestjs/common';
-import { rejectUpload } from '../../common/upload-options';
 import { VIDEO_MIME_TYPES, MAX_VIDEO_SIZE } from '../enums/video-format.enum';
 
 export class VideoValidationPipe implements PipeTransform {
@@ -9,14 +8,13 @@ export class VideoValidationPipe implements PipeTransform {
     }
 
     if (!VIDEO_MIME_TYPES[file.mimetype]) {
-      throw rejectUpload(
-        file,
+      throw new BadRequestException(
         `Unsupported file type: ${file.mimetype}. Supported: ${Object.keys(VIDEO_MIME_TYPES).join(', ')}`,
       );
     }
 
     if (file.size > MAX_VIDEO_SIZE) {
-      throw rejectUpload(file, 'File size exceeds 500MB limit');
+      throw new BadRequestException('File size exceeds 500MB limit');
     }
 
     return file;
