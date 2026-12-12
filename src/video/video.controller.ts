@@ -10,6 +10,7 @@ import {
   HttpCode,
   NotFoundException,
   BadRequestException,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiOperation, ApiConsumes, ApiBody, ApiOkResponse } from '@nestjs/swagger';
@@ -85,7 +86,7 @@ export class VideoController {
       startTime: dto.startTime,
       endTime: dto.endTime,
       originalName: file.originalname,
-    });
+    }, { jobId: randomUUID() });
 
     return { jobId: job.id, status: 'pending' };
   }
@@ -138,7 +139,7 @@ export class VideoController {
 
   @Get('jobs/:id')
   @ApiOperation({ summary: 'Get video conversion job status' })
-  async getJobStatus(@Param('id') id: string) {
+  async getJobStatus(@Param('id', ParseUUIDPipe) id: string) {
     const job = await this.videoQueue.getJob(id);
     if (!job) throw new NotFoundException('Job not found');
 
@@ -156,7 +157,7 @@ export class VideoController {
   @Get('jobs/:id/download')
   @ApiOperation({ summary: 'Download converted video' })
   @ApiOkResponse({ description: 'Converted video file' })
-  async download(@Param('id') id: string, @Res() res: Response) {
+  async download(@Param('id', ParseUUIDPipe) id: string, @Res() res: Response) {
     const job = await this.videoQueue.getJob(id);
     if (!job) throw new NotFoundException('Job not found');
 
