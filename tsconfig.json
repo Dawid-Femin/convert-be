@@ -17,5 +17,8 @@
     "noImplicitAny": false,
     "strictBindCallApply": false,
     "noFallthroughCasesInSwitch": false
-  }
+  },
+  // tmp/ holds uploads and conversion outputs; MPEG-TS outputs end in .ts
+  // and would otherwise be compiled as TypeScript
+  "exclude": ["node_modules", "dist", "tmp"]
 }
