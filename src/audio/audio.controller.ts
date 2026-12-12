@@ -23,10 +23,11 @@ import { randomUUID } from 'crypto';
 import { diskUploadOptions } from '../common/upload-options';
 import { AudioValidationPipe } from './pipes/audio-validation.pipe';
 import { ConvertAudioDto } from './dto/convert-audio.dto';
-import { AudioInputFormat, AudioOutputFormat, AUDIO_MIME_TYPES, MAX_AUDIO_SIZE } from './enums/audio-format.enum';
+import { AudioInputFormat, AudioOutputFormat, MAX_AUDIO_SIZE } from './enums/audio-format.enum';
 import { AudioStorageService } from './storage/audio-storage.service';
 import { AudioService } from './audio.service';
 import { AUDIO_QUEUE } from './audio.processor';
+import { AudioJobData } from './job/audio-job-data';
 
 const UPLOAD_DIR = path.join(process.cwd(), 'tmp', 'audio');
 
@@ -34,7 +35,7 @@ const UPLOAD_DIR = path.join(process.cwd(), 'tmp', 'audio');
 @Controller('audio')
 export class AudioController {
   constructor(
-    @InjectQueue(AUDIO_QUEUE) private readonly audioQueue: Queue,
+    @InjectQueue(AUDIO_QUEUE) private readonly audioQueue: Queue<AudioJobData>,
     private readonly storageService: AudioStorageService,
     private readonly audioService: AudioService,
   ) {}

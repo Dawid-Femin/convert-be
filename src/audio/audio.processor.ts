@@ -2,6 +2,7 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
 import { AudioService } from './audio.service';
 import { AudioStorageService } from './storage/audio-storage.service';
+import { AudioJobData } from './job/audio-job-data';
 
 export const AUDIO_QUEUE = 'audio-conversion';
 
@@ -14,7 +15,7 @@ export class AudioProcessor extends WorkerHost {
     super();
   }
 
-  async process(job: Job): Promise<void> {
+  async process(job: Job<AudioJobData>): Promise<void> {
     const { inputPath, outputPath, targetFormat, bitrate } = job.data;
 
     try {

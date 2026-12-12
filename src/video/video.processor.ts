@@ -3,6 +3,7 @@ import { Job } from 'bullmq';
 import { VideoService } from './video.service';
 import { StorageService } from './storage/storage.service';
 import { AUDIO_OUTPUT_FORMATS } from './enums/video-format.enum';
+import { VideoJobData } from './job/video-job-data';
 
 export const VIDEO_QUEUE = 'video-conversion';
 
@@ -15,9 +16,17 @@ export class VideoProcessor extends WorkerHost {
     super();
   }
 
-  async process(job: Job): Promise<void> {
-    const { inputPath, outputPath, targetFormat, quality, resolution, startTime, endTime, bitrate } = job.data;
-    const isAudio = AUDIO_OUTPUT_FORMATS.map(f => f.toString()).includes(targetFormat);
+  async process(job: Job<VideoJobData>): Promise<void> {
+    const {
+      inputPath,
+      outputPath,
+      targetFormat,
+      quality,
+      resolution,
+      startTime,
+      endTime,
+    } = job.data;
+    const isAudio = AUDIO_OUTPUT_FORMATS.includes(targetFormat);
 
     try {
       if (isAudio) {
@@ -25,7 +34,6 @@ export class VideoProcessor extends WorkerHost {
           inputPath,
           outputPath,
           format: targetFormat,
-          bitrate,
           startTime,
           endTime,
           onProgress: async (percent) => {
