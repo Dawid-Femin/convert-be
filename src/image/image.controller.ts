@@ -17,6 +17,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Response } from 'express';
+import * as path from 'path';
 import { ImageService } from './image.service';
 import { ConvertImageDto } from './dto/convert-image.dto';
 import { CompressImageDto } from './dto/compress-image.dto';
@@ -66,10 +67,8 @@ export class ImageController {
   ) {
     const buffer = await this.imageService.convert(file, dto.targetFormat, dto.quality);
 
-    res.set({
-      'Content-Type': `image/${dto.targetFormat}`,
-      'Content-Disposition': `attachment; filename="converted.${dto.targetFormat}"`,
-    });
+    res.attachment(`${path.parse(file.originalname).name}.${dto.targetFormat}`);
+    res.type(`image/${dto.targetFormat}`);
 
     res.send(buffer);
   }
@@ -118,10 +117,8 @@ export class ImageController {
   ) {
     const { buffer, format } = await this.imageService.compress(file, dto.quality, dto.palette);
 
-    res.set({
-      'Content-Type': `image/${format}`,
-      'Content-Disposition': `attachment; filename="compressed.${format}"`,
-    });
+    res.attachment(`${path.parse(file.originalname).name}.${format}`);
+    res.type(`image/${format}`);
 
     res.send(buffer);
   }
