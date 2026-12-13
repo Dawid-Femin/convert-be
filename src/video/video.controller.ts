@@ -21,6 +21,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { randomUUID } from 'crypto';
 import { diskUploadOptions } from '../common/upload-options';
+import { publicJobError } from '../common/job-error';
 import { VideoValidationPipe } from './pipes/video-validation.pipe';
 import { ConvertVideoDto } from './dto/convert-video.dto';
 import { VideoInputFormat, VideoOutputFormat, MAX_VIDEO_SIZE } from './enums/video-format.enum';
@@ -149,7 +150,7 @@ export class VideoController {
       jobId: job.id,
       status: state === 'waiting' || state === 'delayed' ? 'pending' : state,
       progress,
-      ...(state === 'failed' && { error: job.failedReason }),
+      ...(state === 'failed' && { error: publicJobError(job.failedReason) }),
     };
   }
 
