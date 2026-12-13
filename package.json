@@ -23,7 +23,7 @@
   },
   "dependencies": {
     "@ffprobe-installer/ffprobe": "^2.1.2",
-    "@nestjs/bullmq": "^11.0.4",
+    "@nestjs/bullmq": "^12.0.2",
     "@nestjs/common": "^11.2.12",
     "@nestjs/config": "^4.0.4",
     "@nestjs/core": "^11.2.12",
