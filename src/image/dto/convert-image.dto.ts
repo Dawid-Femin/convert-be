@@ -1,9 +1,45 @@
-import { IsEnum, IsOptional, IsInt, Min, Max, ValidateIf } from 'class-validator';
+import {
+  IsEnum,
+  IsOptional,
+  IsInt,
+  Min,
+  Max,
+  registerDecorator,
+  ValidationArguments,
+} from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { OutputFormat } from '../enums/image-format.enum';
 
-const QUALITY_FORMATS: string[] = [OutputFormat.JPEG, OutputFormat.WEBP, OutputFormat.AVIF];
+const QUALITY_FORMATS: string[] = [
+  OutputFormat.JPEG,
+  OutputFormat.WEBP,
+  OutputFormat.AVIF,
+];
+
+/**
+ * quality only applies to lossy target formats. A failed check is reported
+ * as a normal validation error (400), unlike throwing inside @ValidateIf,
+ * which surfaced as a 500.
+ */
+function IsQualitySupported() {
+  return (object: object, propertyName: string) =>
+    registerDecorator({
+      name: 'isQualitySupported',
+      target: object.constructor,
+      propertyName,
+      validator: {
+        validate(value: unknown, args: ValidationArguments) {
+          const { targetFormat } = args.object as ConvertImageDto;
+          return value === undefined || QUALITY_FORMATS.includes(targetFormat);
+        },
+        defaultMessage(args: ValidationArguments) {
+          const { targetFormat } = args.object as ConvertImageDto;
+          return `quality is not supported for ${targetFormat} format (only ${QUALITY_FORMATS.join(', ')})`;
+        },
+      },
+    });
+}
 
 export class ConvertImageDto {
   @ApiProperty({
@@ -27,11 +63,6 @@ export class ConvertImageDto {
   @IsInt()
   @Min(1)
   @Max(100)
-  @ValidateIf((dto) => {
-    if (dto.quality !== undefined && !QUALITY_FORMATS.includes(dto.targetFormat)) {
-      throw new Error(`quality is not supported for ${dto.targetFormat} format`);
-    }
-    return true;
-  })
+  @IsQualitySupported()
   quality?: number;
 }

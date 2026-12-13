@@ -1,26 +1,12 @@
-import { HttpAdapterHost, NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
-import { UploadCleanupFilter } from './common/upload-cleanup.filter';
+import { configureApp } from './app.setup';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  const configService = app.get(ConfigService);
-
-  // Comma-separated list of allowed frontend origins
-  const corsOrigins = configService
-    .get<string>('CORS_ORIGINS', 'http://localhost:3000')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
-  app.enableCors({ origin: corsOrigins });
-
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true }));
-  app.useGlobalFilters(
-    new UploadCleanupFilter(app.get(HttpAdapterHost).httpAdapter),
-  );
+  configureApp(app);
 
   const config = new DocumentBuilder()
     .setTitle('Media Converter API')
@@ -32,6 +18,6 @@ async function bootstrap() {
     SwaggerModule.createDocument(app, config),
   );
 
-  await app.listen(configService.get('PORT', 3001));
+  await app.listen(app.get(ConfigService).get('PORT', 3001));
 }
-bootstrap();
+void bootstrap();
