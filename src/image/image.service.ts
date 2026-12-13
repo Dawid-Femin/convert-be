@@ -57,7 +57,7 @@ export class ImageService {
       }
 
       const buffer = await pipeline.toBuffer();
-      return { buffer, format: format! };
+      return { buffer, format };
     } catch (e) {
       if (e instanceof BadRequestException) throw e;
       throw new BadRequestException('Failed to compress image');
