@@ -1,0 +1,31 @@
+# Dependabot opens pull requests with dependency updates; CI checks each.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      # One PR for all minor/patch updates, so related packages (e.g. all
+      # @nestjs/* or next + eslint-config-next) move together. Major
+      # updates get their own PRs.
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "ci(deps)"
+
+  # Base images in the Dockerfile (node:22-alpine, ...)
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "build(deps)"
