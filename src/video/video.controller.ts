@@ -144,7 +144,14 @@ export class VideoController {
     if (!job) throw new NotFoundException('Job not found');
 
     const state = await job.getState();
-    const progress = typeof job.progress === 'number' ? job.progress : 0;
+    // ffmpeg's last progress event is often below 100 (audio: always 99), so a
+    // completed job reports 100 regardless of the last stored value
+    const progress =
+      state === 'completed'
+        ? 100
+        : typeof job.progress === 'number'
+          ? job.progress
+          : 0;
 
     return {
       jobId: job.id,
