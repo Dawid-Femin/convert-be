@@ -13,7 +13,12 @@ import {
   ParseUUIDPipe,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiOperation, ApiConsumes, ApiBody, ApiOkResponse } from '@nestjs/swagger';
+import {
+  ApiOperation,
+  ApiConsumes,
+  ApiBody,
+  ApiOkResponse,
+} from '@nestjs/swagger';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { Response } from 'express';
@@ -24,7 +29,11 @@ import { diskUploadOptions } from '../common/upload-options';
 import { publicJobError } from '../common/job-error';
 import { VideoValidationPipe } from './pipes/video-validation.pipe';
 import { ConvertVideoDto } from './dto/convert-video.dto';
-import { VideoInputFormat, VideoOutputFormat, MAX_VIDEO_SIZE } from './enums/video-format.enum';
+import {
+  VideoInputFormat,
+  VideoOutputFormat,
+  MAX_VIDEO_SIZE,
+} from './enums/video-format.enum';
 import { StorageService } from './storage/storage.service';
 import { VideoService } from './video.service';
 import { VIDEO_QUEUE } from './video.processor';
@@ -64,11 +73,29 @@ export class VideoController {
       type: 'object',
       required: ['file', 'targetFormat'],
       properties: {
-        file: { type: 'string', format: 'binary', description: 'Video file (max 500MB)' },
-        targetFormat: { type: 'string', enum: Object.values(VideoOutputFormat) },
-        quality: { type: 'integer', minimum: 0, maximum: 51, description: 'CRF quality (0-51, lower=better)' },
-        resolution: { type: 'string', description: 'Target resolution (e.g. 1280x720)' },
-        startTime: { type: 'string', description: 'Trim start (e.g. 00:00:10)' },
+        file: {
+          type: 'string',
+          format: 'binary',
+          description: 'Video file (max 500MB)',
+        },
+        targetFormat: {
+          type: 'string',
+          enum: Object.values(VideoOutputFormat),
+        },
+        quality: {
+          type: 'integer',
+          minimum: 0,
+          maximum: 51,
+          description: 'CRF quality (0-51, lower=better)',
+        },
+        resolution: {
+          type: 'string',
+          description: 'Target resolution (e.g. 1280x720)',
+        },
+        startTime: {
+          type: 'string',
+          description: 'Trim start (e.g. 00:00:10)',
+        },
         endTime: { type: 'string', description: 'Trim end (e.g. 00:01:30)' },
       },
     },
@@ -77,18 +104,25 @@ export class VideoController {
     @UploadedFile(new VideoValidationPipe()) file: Express.Multer.File,
     @Body() dto: ConvertVideoDto,
   ) {
-    const outputPath = this.storageService.getOutputPath(randomUUID(), dto.targetFormat);
+    const outputPath = this.storageService.getOutputPath(
+      randomUUID(),
+      dto.targetFormat,
+    );
 
-    const job = await this.videoQueue.add('convert', {
-      inputPath: file.path,
-      outputPath,
-      targetFormat: dto.targetFormat,
-      quality: dto.quality,
-      resolution: dto.resolution,
-      startTime: dto.startTime,
-      endTime: dto.endTime,
-      originalName: file.originalname,
-    }, { jobId: randomUUID() });
+    const job = await this.videoQueue.add(
+      'convert',
+      {
+        inputPath: file.path,
+        outputPath,
+        targetFormat: dto.targetFormat,
+        quality: dto.quality,
+        resolution: dto.resolution,
+        startTime: dto.startTime,
+        endTime: dto.endTime,
+        originalName: file.originalname,
+      },
+      { jobId: randomUUID() },
+    );
 
     return { jobId: job.id, status: 'pending' };
   }
@@ -108,7 +142,11 @@ export class VideoController {
       type: 'object',
       required: ['file'],
       properties: {
-        file: { type: 'string', format: 'binary', description: 'Video file (max 500MB)' },
+        file: {
+          type: 'string',
+          format: 'binary',
+          description: 'Video file (max 500MB)',
+        },
       },
     },
   })
@@ -126,10 +164,19 @@ export class VideoController {
         size: data.format.size,
         bitrate: data.format.bit_rate,
         video: video
-          ? { codec: video.codec_name, width: video.width, height: video.height, fps: video.r_frame_rate }
+          ? {
+              codec: video.codec_name,
+              width: video.width,
+              height: video.height,
+              fps: video.r_frame_rate,
+            }
           : null,
         audio: audio
-          ? { codec: audio.codec_name, sampleRate: audio.sample_rate, channels: audio.channels }
+          ? {
+              codec: audio.codec_name,
+              sampleRate: audio.sample_rate,
+              channels: audio.channels,
+            }
           : null,
       };
     } finally {
@@ -170,7 +217,9 @@ export class VideoController {
 
     const state = await job.getState();
     if (state !== 'completed') {
-      throw new BadRequestException(`Job is not completed yet (status: ${state})`);
+      throw new BadRequestException(
+        `Job is not completed yet (status: ${state})`,
+      );
     }
 
     const { outputPath, targetFormat, originalName } = job.data;
@@ -181,11 +230,17 @@ export class VideoController {
 
     const baseName = path.parse(originalName).name;
     const audioMimes: Record<string, string> = {
-      mp3: 'audio/mpeg', wav: 'audio/wav', flac: 'audio/flac',
-      aac: 'audio/aac', ogg: 'audio/ogg',
+      mp3: 'audio/mpeg',
+      wav: 'audio/wav',
+      flac: 'audio/flac',
+      aac: 'audio/aac',
+      ogg: 'audio/ogg',
     };
-    const contentType = audioMimes[targetFormat]
-      ?? (targetFormat === VideoOutputFormat.GIF ? 'image/gif' : `video/${targetFormat}`);
+    const contentType =
+      audioMimes[targetFormat] ??
+      (targetFormat === VideoOutputFormat.GIF
+        ? 'image/gif'
+        : `video/${targetFormat}`);
     // res.attachment() encodes non-ASCII names per RFC 6266 (filename*=UTF-8'')
     res.attachment(`${baseName}.${targetFormat}`);
     res.type(contentType);

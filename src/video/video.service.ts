@@ -61,7 +61,10 @@ export class VideoService {
       );
 
       if (options.targetFormat === VideoOutputFormat.GIF) {
-        command = command.outputOptions(['-vf', 'fps=10,scale=480:-1:flags=lanczos']);
+        command = command.outputOptions([
+          '-vf',
+          'fps=10,scale=480:-1:flags=lanczos',
+        ]);
       } else {
         const codecMap: Partial<Record<VideoOutputFormat, string>> = {
           [VideoOutputFormat.WEBM]: 'libvpx-vp9',
@@ -69,7 +72,9 @@ export class VideoService {
           [VideoOutputFormat.FLV]: 'libx264',
           [VideoOutputFormat.TS]: 'libx264',
         };
-        command = command.videoCodec(codecMap[options.targetFormat] || 'libx264');
+        command = command.videoCodec(
+          codecMap[options.targetFormat] || 'libx264',
+        );
 
         if (options.quality !== undefined) {
           command = command.outputOptions([`-crf`, `${options.quality}`]);
