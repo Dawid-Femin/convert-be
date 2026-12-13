@@ -15,6 +15,7 @@ import { AudioModule } from './audio/audio.module';
           host: config.get('REDIS_HOST', 'localhost'),
           port: Number(config.get('REDIS_PORT', 6379)),
           password: config.get<string>('REDIS_PASSWORD') || undefined,
+          db: Number(config.get('REDIS_DB', 0)),
         },
         defaultJobOptions: {
           // Keep finished jobs past the 30-minute output file TTL, so a late
