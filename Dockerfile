@@ -2,7 +2,7 @@
 # updates come with the base image) instead of the npm-bundled binaries.
 #   docker build -t convert-be .
 
-FROM node:22-bookworm-slim AS build
+FROM node:26-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 # --ignore-scripts skips ffmpeg-static's binary download; not used here
@@ -10,7 +10,7 @@ RUN npm ci --ignore-scripts
 COPY . .
 RUN npm run build
 
-FROM node:22-alpine AS runner
+FROM node:26-alpine AS runner
 RUN apk add --no-cache ffmpeg
 WORKDIR /app
 ENV NODE_ENV=production \
