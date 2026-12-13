@@ -1,8 +1,5 @@
-import * as ffmpeg from 'fluent-ffmpeg';
-
 /*
- * Points fluent-ffmpeg at the ffmpeg and ffprobe binaries. Imported for its
- * side effect by every service that runs ffmpeg.
+ * Paths of the ffmpeg and ffprobe binaries used by src/common/ffmpeg.ts.
  *
  * FFMPEG_PATH / FFPROBE_PATH select system binaries (as in the Docker
  * image); otherwise the npm-bundled ones are used. The bundled packages are
@@ -23,12 +20,13 @@ function bundledFfprobePath(): string {
 }
 /* eslint-enable @typescript-eslint/no-require-imports */
 
-const ffmpegPath = process.env.FFMPEG_PATH || bundledFfmpegPath();
-if (!ffmpegPath) {
+const resolvedFfmpegPath = process.env.FFMPEG_PATH || bundledFfmpegPath();
+if (!resolvedFfmpegPath) {
   throw new Error(
     'No ffmpeg binary for this platform: install ffmpeg and set FFMPEG_PATH',
   );
 }
 
-ffmpeg.setFfmpegPath(ffmpegPath);
-ffmpeg.setFfprobePath(process.env.FFPROBE_PATH || bundledFfprobePath());
+export const ffmpegPath: string = resolvedFfmpegPath;
+export const ffprobePath: string =
+  process.env.FFPROBE_PATH || bundledFfprobePath();

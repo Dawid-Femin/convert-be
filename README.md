@@ -107,5 +107,5 @@ formatting with `npm run format`.
 
 ## Tech stack
 
-NestJS 11, TypeScript, sharp, fluent-ffmpeg with ffmpeg/ffprobe, BullMQ +
+NestJS 11, TypeScript, sharp, ffmpeg/ffprobe (spawned directly), BullMQ +
 Redis, Swagger, Jest + supertest.
