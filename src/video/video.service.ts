@@ -1,6 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import * as ffmpeg from 'fluent-ffmpeg';
 import '../common/ffmpeg-paths';
+import {
+  isUnreadableMediaError,
+  UNREADABLE_MEDIA_MESSAGE,
+} from '../common/job-error';
 import { VideoOutputFormat } from './enums/video-format.enum';
 import { timeToSeconds } from './dto/time.validators';
 
@@ -128,8 +132,16 @@ export class VideoService {
 
   getMetadata(filePath: string): Promise<ffmpeg.FfprobeData> {
     return new Promise((resolve, reject) => {
-      ffmpeg.ffprobe(filePath, (err, data) => {
-        if (err) return reject(err);
+      ffmpeg.ffprobe(filePath, (err: Error | null, data) => {
+        if (err) {
+          // An unreadable upload is the client's problem (400, safe message);
+          // anything else, e.g. a missing ffprobe binary, stays a 500
+          return reject(
+            isUnreadableMediaError(err.message)
+              ? new BadRequestException(UNREADABLE_MEDIA_MESSAGE)
+              : err,
+          );
+        }
         resolve(data);
       });
     });

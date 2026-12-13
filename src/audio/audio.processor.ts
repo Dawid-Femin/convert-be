@@ -30,6 +30,9 @@ export class AudioProcessor extends WorkerHost {
         onProgress: this.progressReporter(job),
       });
     } catch (error) {
+      this.logger.warn(
+        `Job ${job.id} (${job.data.originalName} -> ${job.data.targetFormat}) failed: ${String(error)}`,
+      );
       this.storageService.removeFile(outputPath);
       throw error;
     } finally {
