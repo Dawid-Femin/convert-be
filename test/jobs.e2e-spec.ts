@@ -20,8 +20,8 @@ interface JobStatus {
   error?: string;
 }
 
-// Content types as browsers send them; superagent would guess audio/wave
-// for .wav, which the API does not list
+// Content types as browsers send them (superagent would guess audio/wave for
+// .wav); other WAV content types are covered by a dedicated test
 const MIME: Record<string, string> = { mp4: 'video/mp4', wav: 'audio/wav' };
 const attachAs = (file: string) => ({
   filename: file.split('/').pop(),
@@ -232,6 +232,21 @@ describe('Video and audio jobs (e2e)', () => {
           targetFormat: format,
         });
         expect(mediaDuration(body)).toBeCloseTo(2, 0);
+      },
+    );
+
+    it.each(['audio/wave', 'audio/vnd.wave', 'audio/x-wav'])(
+      'accepts WAV sent as %s',
+      async (contentType) => {
+        await http()
+          .post('/audio/convert')
+          .attach('file', fx.wav, { filename: 'tone.wav', contentType })
+          .field('targetFormat', 'mp3')
+          .expect(202);
+        await http()
+          .post('/audio/metadata')
+          .attach('file', fx.wav, { filename: 'tone.wav', contentType })
+          .expect(200);
       },
     );
 

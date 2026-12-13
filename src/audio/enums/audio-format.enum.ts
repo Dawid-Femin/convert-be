@@ -24,6 +24,9 @@ export const AUDIO_MIME_TYPES: Record<string, AudioInputFormat> = {
   'audio/mpeg': AudioInputFormat.MP3,
   'audio/wav': AudioInputFormat.WAV,
   'audio/x-wav': AudioInputFormat.WAV,
+  // Other registered/common names for WAV, e.g. sent by some systems and HTTP clients
+  'audio/wave': AudioInputFormat.WAV,
+  'audio/vnd.wave': AudioInputFormat.WAV,
   'audio/flac': AudioInputFormat.FLAC,
   'audio/aac': AudioInputFormat.AAC,
   'audio/ogg': AudioInputFormat.OGG,
