@@ -9,11 +9,19 @@ updates:
     commit-message:
       prefix: "chore(deps)"
     groups:
-      # One PR for all minor/patch updates, so related packages (e.g. all
-      # @nestjs/* or next + eslint-config-next) move together. Major
-      # updates get their own PRs.
+      # All Nest packages in one PR, majors included: mixing versions (e.g.
+      # @nestjs/swagger 12 with @nestjs/core 11) breaks the app
+      nestjs:
+        patterns: ["@nestjs/*"]
+      # One PR for all other minor/patch updates; other major updates get
+      # their own PRs
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # Node.js types follow the Node version used in Docker and CI (22),
+      # not the newest Node release
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
