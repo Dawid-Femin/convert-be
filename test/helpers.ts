@@ -40,6 +40,7 @@ export interface Fixtures {
   dir: string;
   png: string;
   jpg: string;
+  gif: string;
   mp4: string; // 4 s, 320x240, with audio
   wav: string; // 2 s
   corruptMp4: string;
@@ -72,6 +73,7 @@ export function createFixtures(): Fixtures {
     '1',
     file('photo.jpg'),
   );
+  ffmpeg('-f', 'lavfi', '-i', 'testsrc2=s=80x60:d=1:r=5', file('anim.gif'));
   ffmpeg(
     '-f',
     'lavfi',
@@ -96,6 +98,7 @@ export function createFixtures(): Fixtures {
     dir,
     png: file('red.png'),
     jpg: file('photo.jpg'),
+    gif: file('anim.gif'),
     mp4: file('clip.mp4'),
     wav: file('tone.wav'),
     corruptMp4: file('corrupt.mp4'),
