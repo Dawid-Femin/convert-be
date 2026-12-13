@@ -95,7 +95,7 @@ describe('Video and audio jobs (e2e)', () => {
   ) {
     const jobId = await submit(kind, file, fields);
     const status = await waitForJob(kind, jobId);
-    expect(status.status).toBe('completed');
+    expect(status).toMatchObject({ status: 'completed', progress: 100 });
     const res = await http()
       .get(`/${kind}/jobs/${jobId}/download`)
       .buffer(true)

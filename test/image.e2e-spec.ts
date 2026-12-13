@@ -139,10 +139,29 @@ describe('Images (e2e)', () => {
         .expect(200);
       expect(res.headers['content-type']).toBe('image/jpeg');
       expect(res.headers['content-disposition']).toBe(
-        'attachment; filename="photo.jpeg"',
+        'attachment; filename="photo.jpg"',
       );
       expect((res.body as Buffer).length).toBeLessThan(
         fs.statSync(fx.jpg).size,
+      );
+    });
+
+    it.each([
+      // [uploaded name, expected download name, content type, fixture]
+      ['photo.JPG', 'photo.JPG', 'image/jpeg', 'jpg'],
+      ['photo.jpeg', 'photo.jpeg', 'image/jpeg', 'jpg'],
+      ['red.png', 'red.png', 'image/png', 'png'],
+      // a PNG saved with a .jpg extension gets the extension of its real format
+      ['disguised.jpg', 'disguised.png', 'image/jpeg', 'png'],
+    ])('names %s as %s', async (filename, expected, contentType, source) => {
+      const res = await post('/compress')
+        .attach('file', source === 'png' ? fx.png : fx.jpg, {
+          filename,
+          contentType,
+        })
+        .expect(200);
+      expect(res.headers['content-disposition']).toBe(
+        `attachment; filename="${expected}"`,
       );
     });
 

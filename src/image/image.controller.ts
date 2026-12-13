@@ -29,6 +29,25 @@ import {
 import { memoryUploadOptions } from '../common/upload-options';
 import { FileValidationPipe } from './pipes/file-validation.pipe';
 
+// File extensions that name each format sharp reports
+const FORMAT_EXTENSIONS: Record<string, string[]> = {
+  jpeg: ['jpg', 'jpeg', 'jpe'],
+  tiff: ['tif', 'tiff'],
+};
+
+/**
+ * Compression keeps the format, so the original name is kept when its
+ * extension already names that format ("photo.jpg" stays "photo.jpg");
+ * otherwise, e.g. a PNG saved as .jpg, the extension is corrected.
+ */
+function compressedFileName(originalName: string, format: string) {
+  const { name, ext } = path.parse(originalName);
+  const extensions = FORMAT_EXTENSIONS[format] ?? [format];
+  return extensions.includes(ext.slice(1).toLowerCase())
+    ? originalName
+    : `${name}.${format}`;
+}
+
 @ApiTags('Image Conversion')
 @Controller()
 export class ImageController {
@@ -117,7 +136,7 @@ export class ImageController {
   ) {
     const { buffer, format } = await this.imageService.compress(file, dto.quality, dto.palette);
 
-    res.attachment(`${path.parse(file.originalname).name}.${format}`);
+    res.attachment(compressedFileName(file.originalname, format));
     res.type(`image/${format}`);
 
     res.send(buffer);
