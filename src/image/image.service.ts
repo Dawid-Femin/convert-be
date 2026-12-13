@@ -25,7 +25,11 @@ export class ImageService {
   ): Promise<{ buffer: Buffer; format: string }> {
     try {
       const metadata = await sharp(file.buffer).metadata();
-      const format = metadata.format;
+      // libvips reports AVIF files as HEIF with AV1 compression, never 'avif'
+      const format =
+        metadata.format === 'heif' && metadata.compression === 'av1'
+          ? 'avif'
+          : metadata.format;
       let pipeline = sharp(file.buffer);
 
       switch (format) {
