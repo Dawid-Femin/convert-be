@@ -168,10 +168,15 @@ export class AudioController {
   @Get('jobs/:id')
   @ApiOperation({ summary: 'Get audio conversion job status' })
   async getJobStatus(@Param('id', ParseUUIDPipe) id: string) {
+    // State first, then the job: BullMQ stores failedReason before moving a
+    // job to "failed", so a job read after its state cannot be "failed"
+    // without a reason. Reading the job first raced with a job failing in
+    // between and reported "conversion_failed" for unreadable files.
+    const state = await this.audioQueue.getJobState(id);
+    if (state === 'unknown') throw new NotFoundException('Job not found');
     const job = await this.audioQueue.getJob(id);
     if (!job) throw new NotFoundException('Job not found');
 
-    const state = await job.getState();
     // ffmpeg's last progress event is often below 100 (audio: always 99), so a
     // completed job reports 100 regardless of the last stored value
     const progress =
