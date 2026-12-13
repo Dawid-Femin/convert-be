@@ -7,6 +7,7 @@ import {
   createTestApp,
   Fixtures,
   mediaDuration,
+  videoSize,
   removeFixtures,
   uploadCount,
 } from './helpers';
@@ -146,8 +147,27 @@ describe('Video and audio jobs (e2e)', () => {
     });
 
     it('converts to GIF', async () => {
-      const { res } = await convert('video', fx.mp4, { targetFormat: 'gif' });
+      const { res, body } = await convert('video', fx.mp4, {
+        targetFormat: 'gif',
+      });
       expect(res.headers['content-type']).toBe('image/gif');
+      expect(videoSize(body).width).toBe(480);
+    });
+
+    it('applies the chosen resolution to GIFs', async () => {
+      const { body } = await convert('video', fx.mp4, {
+        targetFormat: 'gif',
+        resolution: '160x120',
+      });
+      expect(videoSize(body)).toEqual({ width: 160, height: 120 });
+    });
+
+    it('applies the chosen resolution to videos', async () => {
+      const { body } = await convert('video', fx.mp4, {
+        targetFormat: 'mp4',
+        resolution: '160x120',
+      });
+      expect(videoSize(body)).toEqual({ width: 160, height: 120 });
     });
 
     it.each([

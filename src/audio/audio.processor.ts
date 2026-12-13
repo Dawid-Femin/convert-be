@@ -42,7 +42,7 @@ export class AudioProcessor extends WorkerHost {
 
   /**
    * Progress is informational: a failed Redis write must not fail the job.
-   * fluent-ffmpeg ignores the callback's return value, so an un-caught
+   * runFfmpeg ignores the callback's return value, so an un-caught
    * rejection here would be unhandled and crash the whole process.
    */
   private progressReporter(job: Job<AudioJobData>) {

@@ -1,6 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import * as ffmpeg from 'fluent-ffmpeg';
-import '../common/ffmpeg-paths';
+import { probe, ProbeResult, runFfmpeg } from '../common/ffmpeg';
 import {
   isUnreadableMediaError,
   UNREADABLE_MEDIA_MESSAGE,
@@ -15,53 +14,42 @@ export interface AudioConvertOptions {
   onProgress?: (percent: number) => void;
 }
 
+const AUDIO_CODECS: Partial<Record<AudioOutputFormat, string>> = {
+  [AudioOutputFormat.MP3]: 'libmp3lame',
+  [AudioOutputFormat.AAC]: 'aac',
+  [AudioOutputFormat.OGG]: 'libvorbis',
+  [AudioOutputFormat.OPUS]: 'libopus',
+  [AudioOutputFormat.FLAC]: 'flac',
+  [AudioOutputFormat.WAV]: 'pcm_s16le',
+  [AudioOutputFormat.M4A]: 'aac',
+};
+
 @Injectable()
 export class AudioService {
   convert(options: AudioConvertOptions): Promise<void> {
-    return new Promise((resolve, reject) => {
-      let command = ffmpeg(options.inputPath).noVideo();
+    const outputArgs = [
+      '-c:a',
+      AUDIO_CODECS[options.targetFormat] || 'copy',
+      '-vn',
+    ];
+    if (options.bitrate) outputArgs.push('-b:a', `${options.bitrate}k`);
 
-      const codecMap: Partial<Record<AudioOutputFormat, string>> = {
-        [AudioOutputFormat.MP3]: 'libmp3lame',
-        [AudioOutputFormat.AAC]: 'aac',
-        [AudioOutputFormat.OGG]: 'libvorbis',
-        [AudioOutputFormat.OPUS]: 'libopus',
-        [AudioOutputFormat.FLAC]: 'flac',
-        [AudioOutputFormat.WAV]: 'pcm_s16le',
-        [AudioOutputFormat.M4A]: 'aac',
-      };
-
-      command = command.audioCodec(codecMap[options.targetFormat] || 'copy');
-
-      if (options.bitrate) {
-        command = command.audioBitrate(`${options.bitrate}k`);
-      }
-
-      command
-        .output(options.outputPath)
-        .on('progress', (progress) => {
-          options.onProgress?.(Math.round(progress.percent || 0));
-        })
-        .on('end', () => resolve())
-        .on('error', (err) => reject(err))
-        .run();
-    });
+    return runFfmpeg(
+      ['-i', options.inputPath, ...outputArgs, options.outputPath],
+      { onProgress: options.onProgress },
+    );
   }
 
-  getMetadata(filePath: string): Promise<ffmpeg.FfprobeData> {
-    return new Promise((resolve, reject) => {
-      ffmpeg.ffprobe(filePath, (err: Error | null, data) => {
-        if (err) {
-          // An unreadable upload is the client's problem (400, safe message);
-          // anything else, e.g. a missing ffprobe binary, stays a 500
-          return reject(
-            isUnreadableMediaError(err.message)
-              ? new BadRequestException(UNREADABLE_MEDIA_MESSAGE)
-              : err,
-          );
-        }
-        resolve(data);
-      });
-    });
+  async getMetadata(filePath: string): Promise<ProbeResult> {
+    try {
+      return await probe(filePath);
+    } catch (error) {
+      // An unreadable upload is the client's problem (400, safe message);
+      // anything else, e.g. a missing ffprobe binary, stays a 500
+      if (error instanceof Error && isUnreadableMediaError(error.message)) {
+        throw new BadRequestException(UNREADABLE_MEDIA_MESSAGE);
+      }
+      throw error;
+    }
   }
 }

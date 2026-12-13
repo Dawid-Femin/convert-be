@@ -134,6 +134,29 @@ export function mediaDuration(input: string | Buffer): number {
   }
 }
 
+/** Width and height of the first video stream of a file or buffer. */
+export function videoSize(input: Buffer): { width: number; height: number } {
+  const filePath = path.join(os.tmpdir(), `convert-be-e2e-${process.pid}-size`);
+  fs.writeFileSync(filePath, input);
+  try {
+    const out = execFileSync(ffprobeInstaller.path, [
+      '-v',
+      'error',
+      '-select_streams',
+      'v:0',
+      '-show_entries',
+      'stream=width,height',
+      '-of',
+      'csv=p=0',
+      filePath,
+    ]);
+    const [width, height] = out.toString().trim().split(',').map(Number);
+    return { width, height };
+  } finally {
+    fs.rmSync(filePath, { force: true });
+  }
+}
+
 /** Number of files in the app's tmp/<kind> upload directory. */
 export function uploadCount(kind: 'video' | 'audio'): number {
   const dir = path.join(process.cwd(), 'tmp', kind);
