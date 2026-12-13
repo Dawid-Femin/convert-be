@@ -6,13 +6,19 @@ export function isUnreadableMediaError(message?: string): boolean {
   return !!message && /Invalid data found when processing input/i.test(message);
 }
 
+/** Machine-readable reason, for clients that show their own (translated) text. */
+export type JobErrorCode = 'unreadable_input' | 'conversion_failed';
+
 /**
  * Turns a failed job's raw reason (an ffmpeg message that includes server
- * file paths) into a message that is safe to send to the client. The raw
- * reason stays in the job (Redis) and in the server logs for debugging.
+ * file paths) into a code and a message that are safe to send to the
+ * client. The raw reason stays in the job (Redis) and in the server logs.
  */
-export function publicJobError(failedReason?: string): string {
+export function publicJobError(failedReason?: string): {
+  errorCode: JobErrorCode;
+  error: string;
+} {
   return isUnreadableMediaError(failedReason)
-    ? UNREADABLE_MEDIA_MESSAGE
-    : 'Conversion failed.';
+    ? { errorCode: 'unreadable_input', error: UNREADABLE_MEDIA_MESSAGE }
+    : { errorCode: 'conversion_failed', error: 'Conversion failed.' };
 }

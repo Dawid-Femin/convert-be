@@ -150,7 +150,7 @@ export class VideoController {
       jobId: job.id,
       status: state === 'waiting' || state === 'delayed' ? 'pending' : state,
       progress,
-      ...(state === 'failed' && { error: publicJobError(job.failedReason) }),
+      ...(state === 'failed' && publicJobError(job.failedReason)),
     };
   }
 
