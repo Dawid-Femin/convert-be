@@ -15,7 +15,8 @@ export class ConvertAudioDto {
   targetFormat: AudioOutputFormat;
 
   @ApiPropertyOptional({
-    description: 'Audio bitrate in kbps (e.g. 128, 192, 320). Applies to MP3, AAC, OGG, OPUS.',
+    description:
+      'Audio bitrate in kbps (e.g. 128, 192, 320). Applies to MP3, AAC, OGG, OPUS.',
     minimum: 32,
     maximum: 512,
     example: 192,

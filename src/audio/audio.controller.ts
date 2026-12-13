@@ -13,7 +13,13 @@ import {
   ParseUUIDPipe,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiOperation, ApiConsumes, ApiBody, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiOperation,
+  ApiConsumes,
+  ApiBody,
+  ApiOkResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { Response } from 'express';
@@ -24,7 +30,11 @@ import { diskUploadOptions } from '../common/upload-options';
 import { publicJobError } from '../common/job-error';
 import { AudioValidationPipe } from './pipes/audio-validation.pipe';
 import { ConvertAudioDto } from './dto/convert-audio.dto';
-import { AudioInputFormat, AudioOutputFormat, MAX_AUDIO_SIZE } from './enums/audio-format.enum';
+import {
+  AudioInputFormat,
+  AudioOutputFormat,
+  MAX_AUDIO_SIZE,
+} from './enums/audio-format.enum';
 import { AudioStorageService } from './storage/audio-storage.service';
 import { AudioService } from './audio.service';
 import { AUDIO_QUEUE } from './audio.processor';
@@ -65,9 +75,21 @@ export class AudioController {
       type: 'object',
       required: ['file', 'targetFormat'],
       properties: {
-        file: { type: 'string', format: 'binary', description: 'Audio file (max 100MB)' },
-        targetFormat: { type: 'string', enum: Object.values(AudioOutputFormat) },
-        bitrate: { type: 'integer', minimum: 32, maximum: 512, description: 'Bitrate in kbps' },
+        file: {
+          type: 'string',
+          format: 'binary',
+          description: 'Audio file (max 100MB)',
+        },
+        targetFormat: {
+          type: 'string',
+          enum: Object.values(AudioOutputFormat),
+        },
+        bitrate: {
+          type: 'integer',
+          minimum: 32,
+          maximum: 512,
+          description: 'Bitrate in kbps',
+        },
       },
     },
   })
@@ -75,15 +97,22 @@ export class AudioController {
     @UploadedFile(new AudioValidationPipe()) file: Express.Multer.File,
     @Body() dto: ConvertAudioDto,
   ) {
-    const outputPath = this.storageService.getOutputPath(randomUUID(), dto.targetFormat);
+    const outputPath = this.storageService.getOutputPath(
+      randomUUID(),
+      dto.targetFormat,
+    );
 
-    const job = await this.audioQueue.add('convert', {
-      inputPath: file.path,
-      outputPath,
-      targetFormat: dto.targetFormat,
-      bitrate: dto.bitrate,
-      originalName: file.originalname,
-    }, { jobId: randomUUID() });
+    const job = await this.audioQueue.add(
+      'convert',
+      {
+        inputPath: file.path,
+        outputPath,
+        targetFormat: dto.targetFormat,
+        bitrate: dto.bitrate,
+        originalName: file.originalname,
+      },
+      { jobId: randomUUID() },
+    );
 
     return { jobId: job.id, status: 'pending' };
   }
@@ -103,7 +132,11 @@ export class AudioController {
       type: 'object',
       required: ['file'],
       properties: {
-        file: { type: 'string', format: 'binary', description: 'Audio file (max 100MB)' },
+        file: {
+          type: 'string',
+          format: 'binary',
+          description: 'Audio file (max 100MB)',
+        },
       },
     },
   })
@@ -120,7 +153,11 @@ export class AudioController {
         size: data.format.size,
         bitrate: data.format.bit_rate,
         audio: audio
-          ? { codec: audio.codec_name, sampleRate: audio.sample_rate, channels: audio.channels }
+          ? {
+              codec: audio.codec_name,
+              sampleRate: audio.sample_rate,
+              channels: audio.channels,
+            }
           : null,
       };
     } finally {
@@ -161,7 +198,9 @@ export class AudioController {
 
     const state = await job.getState();
     if (state !== 'completed') {
-      throw new BadRequestException(`Job is not completed yet (status: ${state})`);
+      throw new BadRequestException(
+        `Job is not completed yet (status: ${state})`,
+      );
     }
 
     const { outputPath, targetFormat, originalName } = job.data;

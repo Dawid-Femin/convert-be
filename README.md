@@ -101,8 +101,9 @@ database 15 (jobs are removed afterwards):
 npm run test:e2e   # needs Redis on localhost:6379, about 15 s
 ```
 
-GitHub Actions runs typecheck, build and these tests on pull requests
-(`.github/workflows/ci.yml`).
+GitHub Actions runs `npm run format:check`, `npm run lint:check`, typecheck,
+build and these tests on pull requests (`.github/workflows/ci.yml`). Fix
+formatting with `npm run format`.
 
 ## Tech stack
 

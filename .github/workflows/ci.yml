@@ -8,7 +8,7 @@ on:
 
 jobs:
   test:
-    name: Typecheck, build and e2e tests
+    name: Format, lint, typecheck, build and e2e tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -34,6 +34,10 @@ jobs:
 
       # Also downloads the ffmpeg (ffmpeg-static) and ffprobe binaries
       - run: npm ci
+
+      - run: npm run format:check
+
+      - run: npm run lint:check
 
       - run: npx tsc --noEmit
 

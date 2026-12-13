@@ -72,19 +72,39 @@ export class ImageController {
       type: 'object',
       required: ['file', 'targetFormat'],
       properties: {
-        file: { type: 'string', format: 'binary', description: 'Image file (max 20MB)' },
-        targetFormat: { type: 'string', enum: Object.values(OutputFormat), description: 'Target format' },
-        quality: { type: 'integer', minimum: 1, maximum: 100, description: 'Output quality (JPEG, WebP, AVIF only)' },
+        file: {
+          type: 'string',
+          format: 'binary',
+          description: 'Image file (max 20MB)',
+        },
+        targetFormat: {
+          type: 'string',
+          enum: Object.values(OutputFormat),
+          description: 'Target format',
+        },
+        quality: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 100,
+          description: 'Output quality (JPEG, WebP, AVIF only)',
+        },
       },
     },
   })
-  @ApiOkResponse({ description: 'Converted image file', content: { 'image/*': {} } })
+  @ApiOkResponse({
+    description: 'Converted image file',
+    content: { 'image/*': {} },
+  })
   async convert(
     @UploadedFile(new FileValidationPipe()) file: Express.Multer.File,
     @Body() dto: ConvertImageDto,
     @Res() res: Response,
   ) {
-    const buffer = await this.imageService.convert(file, dto.targetFormat, dto.quality);
+    const buffer = await this.imageService.convert(
+      file,
+      dto.targetFormat,
+      dto.quality,
+    );
 
     res.attachment(`${path.parse(file.originalname).name}.${dto.targetFormat}`);
     res.type(`image/${dto.targetFormat}`);
@@ -102,7 +122,11 @@ export class ImageController {
       type: 'object',
       required: ['file'],
       properties: {
-        file: { type: 'string', format: 'binary', description: 'Image file (max 20MB)' },
+        file: {
+          type: 'string',
+          format: 'binary',
+          description: 'Image file (max 20MB)',
+        },
       },
     },
   })
@@ -122,19 +146,38 @@ export class ImageController {
       type: 'object',
       required: ['file'],
       properties: {
-        file: { type: 'string', format: 'binary', description: 'Image file (max 20MB)' },
-        quality: { type: 'integer', minimum: 1, maximum: 100, description: 'Output quality (JPEG, WebP, AVIF)' },
-        palette: { type: 'boolean', description: 'Reduce PNG to 8-bit palette' },
+        file: {
+          type: 'string',
+          format: 'binary',
+          description: 'Image file (max 20MB)',
+        },
+        quality: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 100,
+          description: 'Output quality (JPEG, WebP, AVIF)',
+        },
+        palette: {
+          type: 'boolean',
+          description: 'Reduce PNG to 8-bit palette',
+        },
       },
     },
   })
-  @ApiOkResponse({ description: 'Compressed image file', content: { 'image/*': {} } })
+  @ApiOkResponse({
+    description: 'Compressed image file',
+    content: { 'image/*': {} },
+  })
   async compress(
     @UploadedFile(new FileValidationPipe()) file: Express.Multer.File,
     @Body() dto: CompressImageDto,
     @Res() res: Response,
   ) {
-    const { buffer, format } = await this.imageService.compress(file, dto.quality, dto.palette);
+    const { buffer, format } = await this.imageService.compress(
+      file,
+      dto.quality,
+      dto.palette,
+    );
 
     res.attachment(compressedFileName(file.originalname, format));
     res.type(`image/${format}`);

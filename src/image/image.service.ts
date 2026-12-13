@@ -45,14 +45,19 @@ export class ImageService {
           });
           break;
         case 'tiff':
-          pipeline = pipeline.tiff({ compression: 'lzw', quality: quality ?? 75 });
+          pipeline = pipeline.tiff({
+            compression: 'lzw',
+            quality: quality ?? 75,
+          });
           break;
         default:
-          throw new BadRequestException(`Compression not supported for ${format}`);
+          throw new BadRequestException(
+            `Compression not supported for ${format}`,
+          );
       }
 
       const buffer = await pipeline.toBuffer();
-      return { buffer, format: format! };
+      return { buffer, format };
     } catch (e) {
       if (e instanceof BadRequestException) throw e;
       throw new BadRequestException('Failed to compress image');
