@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Typecheck, build and e2e tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      # BullMQ job queues; the e2e tests use database 15
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      # Also downloads the ffmpeg (ffmpeg-static) and ffprobe binaries
+      - run: npm ci
+
+      - run: npx tsc --noEmit
+
+      - run: npm run build
+
+      - run: npm run test:e2e
+        env:
+          REDIS_HOST: localhost
+          REDIS_PORT: 6379
