@@ -1,0 +1,43 @@
+# Full stack: Redis, this API and the frontend.
+# The frontend is built from ../convert-fe, so clone both repositories
+# next to each other:
+#   docker compose up --build        -> http://localhost:3000
+#
+# For development with hot reload, start only Redis and run the apps
+# locally (npm run start:dev, pnpm dev):
+#   docker compose up -d redis
+
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      # Override when port 6379 is taken, e.g. by a local Redis:
+      #   REDIS_HOST_PORT=6380 docker compose up
+      - "${REDIS_HOST_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: .
+    environment:
+      REDIS_HOST: redis
+      CORS_ORIGINS: http://localhost:3000
+    ports:
+      - "3001:3001"
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ../convert-fe
+      args:
+        # The URL the browser uses to reach the API
+        NEXT_PUBLIC_API_URL: http://localhost:3001
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
