@@ -1,6 +1,11 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import * as sharp from 'sharp';
 import { OutputFormat } from './enums/image-format.enum';
+
+// sharp's package "types" field points at its ESM typings (`export default`),
+// which this project's node10 module resolution picks up, while require()
+// returns the function itself. A typed require matches the runtime value.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const sharp = require('sharp') as typeof import('sharp').default;
 
 @Injectable()
 export class ImageService {
@@ -25,7 +30,11 @@ export class ImageService {
   ): Promise<{ buffer: Buffer; format: string }> {
     try {
       const metadata = await sharp(file.buffer).metadata();
-      const format = metadata.format;
+      // libvips reports AVIF files as HEIF with AV1 compression, never 'avif'
+      const format =
+        metadata.format === 'heif' && metadata.compression === 'av1'
+          ? 'avif'
+          : metadata.format;
       let pipeline = sharp(file.buffer);
 
       switch (format) {

@@ -165,6 +165,32 @@ describe('Images (e2e)', () => {
       );
     });
 
+    it('compresses an AVIF image (reported by libvips as HEIF/AV1)', async () => {
+      const avif = await post('/convert')
+        .attach('file', fx.jpg)
+        .field('targetFormat', 'avif')
+        .field('quality', '90')
+        .buffer(true)
+        .parse(binary)
+        .expect(200);
+      const res = await post('/compress')
+        .attach('file', avif.body as Buffer, {
+          filename: 'photo.avif',
+          contentType: 'image/avif',
+        })
+        .field('quality', '30')
+        .buffer(true)
+        .parse(binary)
+        .expect(200);
+      expect(res.headers['content-type']).toBe('image/avif');
+      expect(res.headers['content-disposition']).toBe(
+        'attachment; filename="photo.avif"',
+      );
+      expect((res.body as Buffer).length).toBeLessThan(
+        (avif.body as Buffer).length,
+      );
+    });
+
     it('reduces a PNG to a palette', async () => {
       const res = await post('/compress')
         .attach('file', fx.png)
